@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Group 1 - Task Manager Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; background: #f4f4f9; }
+        form { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        input, textarea { width: 100%; padding: 8px; margin: 10px 0; box-sizing: border-box; }
+        button { background: #007bff; color: white; border: none; padding: 10px 15px; cursor: pointer; border-radius: 4px; }
+        button:hover { background: #0056b3; }
+        .task-card { background: white; padding: 15px; margin-top: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+        .completed { text-decoration: line-through; color: #888; }
+        .delete-btn { background: #dc3545; }
+        .delete-btn:hover { background: #c82333; }
+        .status-btn { background: #28a745; margin-right: 5px; }
+    </style>
+</head>
+<body>
+
+    <h2> Group 1 Task Manager</h2>
+
+    <form id="taskForm">
+        <h3>Add New Task</h3>
+        <input type="text" id="title" placeholder="Task Title" required>
+        <textarea id="description" placeholder="Task Description" required></textarea>
+        <button type="submit">Create Task</button>
+    </form>
+
+    <h3>Your Tasks</h3>
+    <div id="tasksContainer"></div>
+
+    <script>
+        const API_URL = '/api/tasks';
+
+        // 1. READ: Fetch and display all tasks
+        async function loadTasks() {
+            const res = await fetch(API_URL);
+            const tasks = await res.json();
+            const container = document.getElementById('tasksContainer');
+            container.innerHTML = ''; // Clear old content
+
+            tasks.forEach(task => {
+                const taskDiv = document.createElement('div');
+                taskDiv.className = 'task-card';
+                
+                taskDiv.innerHTML = `
+                    <div>
+                        <h4 class="${task.status === 'completed' ? 'completed' : ''}">${task.title}</h4>
+                        <p>${task.description}</p>
+                        <small>Status: <strong>${task.status}</strong></small>
+                    </div>
+                    <div>
+                        <button class="status-btn" onclick="toggleStatus(${task.id}, '${task.status}')">✓</button>
+                        <button class="delete-btn" onclick="deleteTask(${task.id})">Delete</button>
+                    </div>
+                `;
+                container.appendChild(taskDiv);
+            });
+        }
+
+        // 2. CREATE: Handle form submission
+        document.getElementById('taskForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, description })
+            });
+
+            document.getElementById('taskForm').reset();
+            loadTasks(); // Refresh the list
+        });
+
+        // 3. UPDATE: Toggle status between pending and completed
+        async function toggleStatus(id, currentStatus) {
+            const newStatus = currentStatus === 'pending' ? 'completed' : 'pending';
+            
+            await fetch(`${API_URL}/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            });
+            
+            loadTasks(); // Refresh the list
+        }
+
+        // 4. DELETE: Remove task
+        async function deleteTask(id) {
+            await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+            loadTasks(); // Refresh the list
+        }
+
+        // Initial load when page opens
+        loadTasks();
+    </script>
+</body>
+</html>
